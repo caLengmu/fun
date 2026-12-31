@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>跨年倒數計時 - 瑪爾濟斯小狗</title>
+  <style>
+    /* ---------- Reset & Base Layout ---------- */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: linear-gradient(180deg, #08142b 0%, #102546 38%, #17345a 66%, #22486e 100%);
+      color: #ffffff;
+    }
+
+    /* Full-viewport container with strict layering */
+    .scene {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ---------- Layer 1: Sky, Stars & Moon ---------- */
+    .stars-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+      animation: starTwinkle var(--dur, 3s) ease-in-out infinite alternate;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes starTwinkle {
+      0% { opacity: 0.25; transform: scale(0.75); }
+      100% { opacity: 1; transform: scale(1.25); }
+    }
+
+    .moon {
+      position: absolute;
+      top: 5.5%;
+      left: 6%;
+      width: clamp(86px, 12vw, 146px);
+      height: clamp(86px, 12vw, 146px);
+      border-radius: 50%;
+      z-index: 2;
+      pointer-events: none;
+      background: radial-gradient(circle at 35% 32%, #fffef7 0%, #fef3c7 55%, #fde68a 100%);
+      box-shadow:
+        0 0 42px 14px rgba(255, 250, 205, 0.55),
+        0 0 110px 38px rgba(186, 230, 253, 0.28);
+    }
+
+    .moon::before,
+    .moon::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(217, 178, 92, 0.22);
+    }
+
+    .moon::before {
+      width: 24%;
+      height: 24%;
+      top: 22%;
+      left: 26%;
+    }
+
+    .moon::after {
+      width: 15%;
+      height: 15%;
+      top: 56%;
+      left: 56%;
+    }
+
+    /* ---------- Layer 2: Layered Winter Pine Forest ---------- */
+    .forest-svg {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: 56vh;
+      z-index: 3;
+      pointer-events: none;
+      display: block;
+    }
+
+    .string-bulb {
+      animation: bulbPulse var(--bd, 2.2s) ease-in-out infinite alternate;
+      animation-delay: var(--bdelay, 0s);
+    }
+
+    @keyframes bulbPulse {
+      0% { opacity: 0.55; filter: drop-shadow(0 0 3px currentColor); }
+      100% { opacity: 1; filter: drop-shadow(0 0 11px currentColor); }
+    }
+
+    /* ---------- Layer 3: Fireworks Canvas ---------- */
+    #fireworksCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 4;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* ---------- Layer 4: Snowfall Canvas ---------- */
+    #snowCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+      display: block;
+    }
+
+    /* ---------- Layer 5: Top Control Bar ---------- */
+    .top-bar {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .control-group {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(8, 20, 43, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+      padding: 4px;
+      gap: 2px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #f8fafc;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .ctrl-btn.active {
+      background: #38bdf8;
+      color: #082f49;
+      border-color: #bae6fd;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(8, 20, 43, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fde68a;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 9px 15px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover {
+      background: rgba(30, 58, 95, 0.88);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .pill-btn.music-on {
+      color: #86efac;
+      border-color: rgba(134, 239, 172, 0.55);
+    }
+
+    .pill-btn.reset-btn {
+      color: #e2e8f0;
+    }
+
+    /* ---------- Layer 6: Center Stage (Countdown + Puppy + Action) ---------- */
+    .stage {
+      position: relative;
+      z-index: 8;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px clamp(18px, 4vh, 36px);
+      pointer-events: none;
+    }
+
+    .countdown-area {
+      width: 100%;
+      min-height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding-top: 6px;
+    }
+
+    .countdown-text {
+      font-size: clamp(2.1rem, 6.2vw, 4.4rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-shadow: 0 0 22px rgba(186, 230, 253, 0.9), 0 0 46px rgba(56, 189, 248, 0.55);
+      transition: color 0.2s ease;
+    }
+
+    .countdown-text.number-mode {
+      font-size: clamp(4.2rem, 13vw, 8.2rem);
+      line-height: 1;
+    }
+
+    .countdown-text.finale-mode {
+      font-size: clamp(2.2rem, 6.8vw, 4.8rem);
+      color: #fef08a;
+      text-shadow: 0 0 26px rgba(253, 224, 71, 0.95), 0 0 54px rgba(249, 115, 22, 0.7);
+    }
+
+    @keyframes numberPop {
+      0% { transform: scale(0.72); opacity: 0.45; }
+      55% { transform: scale(1.14); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-anim {
+      animation: numberPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Puppy Container */
+    .puppy-stage {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 10px;
+    }
+
+    .speech-bubble {
+      display: none;
+      margin-bottom: 10px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: #fde047;
+      border: 3px solid #fef9c3;
+      color: #0f172a;
+      font-size: clamp(1rem, 3vw, 1.35rem);
+      font-weight: 900;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), 0 0 20px rgba(253, 224, 71, 0.65);
+      animation: bubbleIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .state-finale .speech-bubble {
+      display: inline-block;
+    }
+
+    @keyframes bubbleIn {
+      0% { transform: scale(0.55) translateY(12px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Orbit ring visible during circling */
+    .orbit-ring {
+      position: absolute;
+      bottom: 20px;
+      width: clamp(220px, 52vw, 320px);
+      height: clamp(68px, 12vw, 92px);
+      border-radius: 50%;
+      border: 2px dashed rgba(254, 240, 138, 0.85);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .state-circling .orbit-ring {
+      opacity: 1;
+    }
+
+    /* Floating Sparkles / Hearts for Jumping & Finale */
+    .sparkle-burst {
+      position: absolute;
+      bottom: clamp(160px, 28vh, 220px);
+      width: clamp(260px, 72vw, 380px);
+      display: flex;
+      justify-content: space-around;
+      font-size: clamp(1.8rem, 4.5vw, 2.6rem);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .state-jumping .sparkle-burst,
+    .state-finale .sparkle-burst {
+      opacity: 1;
+    }
+
+    .sparkle-burst span {
+      display: inline-block;
+      animation: floatUp 1.05s ease-out infinite;
+      animation-delay: var(--d, 0s);
+      filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.9));
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(20px) scale(0.65) rotate(-10deg); opacity: 0; }
+      28% { transform: translateY(-20px) scale(1.2) rotate(8deg); opacity: 1; }
+      100% { transform: translateY(-108px) scale(1.45) rotate(-8deg); opacity: 0; }
+    }
+
+    /* Fixed-proportion Puppy SVG Wrapper */
+    .puppy-wrapper {
+      position: relative;
+      width: clamp(210px, 46vw, 290px);
+      aspect-ratio: 260 / 220;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center bottom;
+    }
+
+    #defaultPuppySvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.48));
+    }
+
+    /* Puppy State Animations */
+    /* 1. Idle Breathing */
+    .state-ready .puppy-wrapper {
+      animation: puppyBreath 3s ease-in-out infinite;
+    }
+    .state-ready .puppy-tail {
+      transform-origin: 76px 124px;
+      animation: tailGentle 1.6s ease-in-out infinite;
+    }
+
+    @keyframes puppyBreath {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      50% { transform: translateY(-5px) scale(1.018, 1.045); }
+    }
+    @keyframes tailGentle {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(8deg); }
+    }
+
+    /* 2. Circling (10 -> 6) */
+    .state-circling .puppy-wrapper {
+      animation: puppyCircle 1.45s linear infinite;
+    }
+    .state-circling .puppy-tail {
+      transform-origin: 76px 124px;
+      animation: tailFast 0.18s ease-in-out infinite;
+    }
+
+    @keyframes puppyCircle {
+      0%   { transform: translateX(-46px) translateY(0px) scaleX(1) rotate(-3deg); }
+      25%  { transform: translateX(0px) translateY(-16px) scaleX(1) rotate(2deg); }
+      50%  { transform: translateX(46px) translateY(0px) scaleX(-1) rotate(-3deg); }
+      75%  { transform: translateX(0px) translateY(10px) scaleX(-1) rotate(2deg); }
+      100% { transform: translateX(-46px) translateY(0px) scaleX(1) rotate(-3deg); }
+    }
+    @keyframes tailFast {
+      0%, 100% { transform: rotate(-16deg); }
+      50% { transform: rotate(18deg); }
+    }
+
+    /* 3. Jumping (5 -> 1) & Finale (0) */
+    .state-jumping .puppy-wrapper,
+    .state-finale .puppy-wrapper {
+      animation: puppyJump 0.66s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+    }
+    .state-jumping .puppy-tail,
+    .state-finale .puppy-tail {
+      transform-origin: 76px 124px;
+      animation: tailFast 0.14s ease-in-out infinite;
+    }
+    .state-jumping .ear-left,
+    .state-finale .ear-left {
+      transform-origin: 142px 66px;
+      animation: earFlap 0.33s ease-in-out infinite;
+    }
+    .state-jumping .ear-right,
+    .state-finale .ear-right {
+      transform-origin: 198px 66px;
+      animation: earFlap 0.33s ease-in-out infinite reverse;
+    }
+
+    @keyframes puppyJump {
+      0%, 100% { transform: translateY(0) scale(1.05, 0.93); }
+      20%      { transform: translateY(-14px) scale(0.96, 1.07); }
+      50%      { transform: translateY(-64px) scale(0.97, 1.04) rotate(-4deg); }
+      68%      { transform: translateY(-52px) scale(1, 1.02) rotate(4deg); }
+      88%      { transform: translateY(0) scale(1.05, 0.93); }
+    }
+    @keyframes earFlap {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-12deg); }
+    }
+
+    /* Primary Action Button */
+    .action-area {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .primary-btn {
+      appearance: none;
+      border: 2px solid #fef08a;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fbbf24 0%, #fde047 50%, #f59e0b 100%);
+      color: #0f172a;
+      font-size: clamp(1.05rem, 3vw, 1.3rem);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      padding: 13px 44px;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(251, 191, 36, 0.55), 0 8px 20px rgba(0, 0, 0, 0.32);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .primary-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 36px rgba(253, 224, 71, 0.78), 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.96);
+    }
+
+    .primary-btn.hidden {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    @media (max-width: 480px) {
+      .top-bar {
+        justify-content: center;
+        padding: 10px 10px;
+      }
+      .ctrl-btn {
+        padding: 6px 11px;
+        font-size: 0.8rem;
+      }
+      .pill-btn {
+        padding: 8px 12px;
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="scene" id="sceneRoot">
+    <!-- Layer 1: Stars & Moon -->
+    <div class="stars-layer" id="starsLayer" aria-hidden="true"></div>
+    <div class="moon" aria-hidden="true"></div>
+
+    <!-- Layer 2: Three-Tier Layered Winter Pine Forest -->
+    <svg class="forest-svg" viewBox="0 0 1440 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <!-- Distant misty mountains & hill -->
+      <path d="M0,250 Q240,185 480,240 T960,225 T1440,210 L1440,480 L0,480 Z" fill="#183558" />
+
+      <!-- Layer A: Distant misty blue-grey pines -->
+      <g fill="#122b49">
+        <polygon points="40,255 72,160 104,255" />
+        <polygon points="120,252 158,132 196,252" />
+        <polygon points="220,258 252,170 284,258" />
+        <polygon points="325,248 365,138 405,248" />
+        <polygon points="445,255 480,165 515,255" />
+        <polygon points="565,252 602,148 639,252" />
+        <polygon points="690,256 725,162 760,256" />
+        <polygon points="810,248 852,130 894,248" />
+        <polygon points="940,255 975,162 1010,255" />
+        <polygon points="1055,252 1095,135 1135,252" />
+        <polygon points="1175,256 1212,158 1249,256" />
+        <polygon points="1285,250 1328,125 1371,250" />
+        <polygon points="1380,255 1418,165 1456,255" />
+      </g>
+
+      <!-- Mid-ground snowy ridge -->
+      <path d="M0,312 Q360,260 720,304 T1440,286 L1440,480 L0,480 Z" fill="#1e4066" />
+
+      <!-- Layer B: Mid-ground deep teal-green evergreen pines with snow caps -->
+      <g>
+        <!-- Tree 1 -->
+        <polygon points="175,355 225,195 275,355" fill="#0f4743" />
+        <polygon points="196,290 225,195 254,290 236,280 225,292 214,280" fill="#dbeafe" opacity="0.88" />
+        <polygon points="205,255 225,195 245,255 232,248 225,257 218,248" fill="#f0f9ff" opacity="0.95" />
+
+        <!-- Tree 2 -->
+        <polygon points="295,365 352,175 409,365" fill="#0b3a37" />
+        <polygon points="319,290 352,175 385,290 365,278 352,292 339,278" fill="#dbeafe" opacity="0.88" />
+        <polygon points="330,248 352,175 374,248 360,240 352,250 344,240" fill="#f0f9ff" opacity="0.95" />
+
+        <!-- Tree 3 -->
+        <polygon points="445,358 492,220 539,358" fill="#12504b" />
+        <polygon points="465,300 492,220 519,300 502,292 492,302 482,292" fill="#dbeafe" opacity="0.85" />
+
+        <!-- Tree 4 (Center-right back) -->
+        <polygon points="900,360 950,218 1000,360" fill="#12504b" />
+        <polygon points="922,298 950,218 978,298 960,290 950,300 940,290" fill="#dbeafe" opacity="0.85" />
+
+        <!-- Tree 5 -->
+        <polygon points="1030,368 1088,172 1146,368" fill="#0b3a37" />
+        <polygon points="1055,288 1088,172 1121,288 1101,276 1088,290 1075,276" fill="#dbeafe" opacity="0.88" />
+        <polygon points="1066,246 1088,172 1110,246 1096,238 1088,248 1080,238" fill="#f0f9ff" opacity="0.95" />
+
+        <!-- Tree 6 -->
+        <polygon points="1165,358 1218,200 1271,358" fill="#0f4743" />
+        <polygon points="1188,292 1218,200 1248,292 1230,282 1218,294 1206,282" fill="#dbeafe" opacity="0.88" />
+      </g>
+
+      <!-- Warm glowing string lights draped across mid-ground trees -->
+      <path d="M165,245 Q440,305 720,278 T1275,242" fill="none" stroke="rgba(255,255,255,0.34)" stroke-width="2" />
+      <g>
+        <circle class="string-bulb" cx="220" cy="259" r="5" fill="#fde047" color="#fde047" style="--bd:1.8s;--bdelay:0s" />
+        <circle class="string-bulb" cx="315" cy="276" r="5" fill="#fda4af" color="#fda4af" style="--bd:2.2s;--bdelay:0.4s" />
+        <circle class="string-bulb" cx="415" cy="288" r="5" fill="#93c5fd" color="#93c5fd" style="--bd:1.9s;--bdelay:0.8s" />
+        <circle class="string-bulb" cx="515" cy="291" r="5" fill="#fde047" color="#fde047" style="--bd:2.4s;--bdelay:0.2s" />
+        <circle class="string-bulb" cx="615" cy="288" r="5" fill="#86efac" color="#86efac" style="--bd:2.0s;--bdelay:0.6s" />
+        <circle class="string-bulb" cx="720" cy="280" r="5.5" fill="#fde047" color="#fde047" style="--bd:1.7s;--bdelay:1.0s" />
+        <circle class="string-bulb" cx="825" cy="272" r="5" fill="#f9a8d4" color="#f9a8d4" style="--bd:2.3s;--bdelay:0.3s" />
+        <circle class="string-bulb" cx="930" cy="264" r="5" fill="#fde047" color="#fde047" style="--bd:1.9s;--bdelay:0.7s" />
+        <circle class="string-bulb" cx="1035" cy="256" r="5" fill="#93c5fd" color="#93c5fd" style="--bd:2.1s;--bdelay:1.1s" />
+        <circle class="string-bulb" cx="1140" cy="249" r="5" fill="#fde047" color="#fde047" style="--bd:1.8s;--bdelay:0.5s" />
+        <circle class="string-bulb" cx="1230" cy="244" r="5" fill="#fda4af" color="#fda4af" style="--bd:2.5s;--bdelay:0.9s" />
+      </g>
+
+      <!-- Layer C: Foreground tall dark pines framing left & right edges -->
+      <g>
+        <!-- Left Tall Pine -->
+        <polygon points="-25,405 62,105 149,405" fill="#072625" />
+        <polygon points="8,290 62,105 116,290 85,274 62,294 39,274" fill="#e0f2fe" opacity="0.86" />
+        <polygon points="28,220 62,105 96,220 76,208 62,222 48,208" fill="#f8fafc" opacity="0.94" />
+
+        <!-- Left Secondary Foreground Pine -->
+        <polygon points="95,412 162,190 229,412" fill="#09302e" />
+        <polygon points="124,315 162,190 200,315 178,302 162,318 146,302" fill="#dbeafe" opacity="0.85" />
+
+        <!-- Right Tall Pine -->
+        <polygon points="1290,405 1378,98 1466,405" fill="#072625" />
+        <polygon points="1323,286 1378,98 1433,286 1401,270 1378,290 1355,270" fill="#e0f2fe" opacity="0.86" />
+        <polygon points="1344,214 1378,98 1412,214 1392,202 1378,216 1364,202" fill="#f8fafc" opacity="0.94" />
+
+        <!-- Right Secondary Foreground Pine -->
+        <polygon points="1210,412 1278,195 1346,412" fill="#09302e" />
+        <polygon points="1240,316 1278,195 1316,316 1294,304 1278,318 1262,304" fill="#dbeafe" opacity="0.85" />
+      </g>
+
+      <!-- Softly snow-covered ground mounds -->
+      <path d="M0,378 Q320,342 720,368 T1440,352 L1440,480 L0,480 Z" fill="#cbd5e1" opacity="0.5" />
+      <path d="M0,390 Q380,354 760,382 T1440,368 L1440,480 L0,480 Z" fill="#dbeafe" />
+      <path d="M0,416 Q460,388 940,412 T1440,398 L1440,480 L0,480 Z" fill="#f1f5f9" />
+    </svg>
+
+    <!-- Layer 3: Fireworks Canvas -->
+    <canvas id="fireworksCanvas"></canvas>
+
+    <!-- Layer 4: Snowfall Canvas -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Layer 5: Top Controls -->
+    <header class="top-bar">
+      <div class="control-group" role="group" aria-label="雪量">
+        <button class="ctrl-btn" data-snow="low" type="button">小雪</button>
+        <button class="ctrl-btn active" data-snow="mid" type="button">中雪</button>
+        <button class="ctrl-btn" data-snow="high" type="button">大雪</button>
+      </div>
+      <button id="musicBtn" class="pill-btn" type="button">🔇 White Christmas</button>
+      <button id="resetBtn" class="pill-btn reset-btn" type="button">重設</button>
+    </header>
+
+    <!-- Layer 6: Center Stage -->
+    <main class="stage">
+      <div class="countdown-area">
+        <div id="countdownDisplay" class="countdown-text">2027 跨年倒數</div>
+      </div>
+
+      <div id="puppyStage" class="puppy-stage state-ready">
+        <div class="speech-bubble" id="speechBubble">Happy New Year! Woof! Woof!</div>
+        <div class="orbit-ring" aria-hidden="true"></div>
+        <div class="sparkle-burst" aria-hidden="true">
+          <span style="--d:0s">✨</span>
+          <span style="--d:0.16s">💖</span>
+          <span style="--d:0.32s">🌟</span>
+          <span style="--d:0.48s">🎉</span>
+          <span style="--d:0.64s">🐾</span>
+        </div>
+
+        <!-- Reusable Pure White Fluffy Maltese Puppy SVG (NO harness) -->
+        <div class="puppy-wrapper">
+          <svg id="defaultPuppySvg" viewBox="0 0 260 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="白色瑪爾濟斯小狗">
+            <!-- Soft ground shadow -->
+            <ellipse cx="132" cy="198" rx="74" ry="12" fill="rgba(15, 23, 42, 0.28)" />
+
+            <!-- Signature fluffy curled-up plume tail -->
+            <g class="puppy-tail">
+              <path d="M80,126 C44,116 32,76 54,54 C74,34 102,48 92,76 C86,94 70,96 74,82 C78,68 62,60 56,74 C50,88 64,104 86,114 Z"
+                    fill="#eef2f7" stroke="#dce4ef" stroke-width="2" />
+              <circle cx="58" cy="64" r="17" fill="#ffffff" />
+              <circle cx="75" cy="54" r="15" fill="#f8fafc" />
+              <circle cx="48" cy="82" r="15" fill="#eef2f7" />
+              <circle cx="64" cy="96" r="14" fill="#ffffff" />
+            </g>
+
+            <!-- Back legs (sturdy & fluffy) -->
+            <g>
+              <ellipse cx="88" cy="166" rx="16" ry="24" fill="#dce4ef" />
+              <ellipse cx="90" cy="187" rx="15" ry="9" fill="#eef2f7" />
+              <ellipse cx="114" cy="168" rx="17" ry="25" fill="#eef2f7" />
+              <ellipse cx="116" cy="190" rx="15" ry="9" fill="#ffffff" />
+            </g>
+
+            <!-- Compact fluffy cloud-like white body (zero harness) -->
+            <g>
+              <ellipse cx="122" cy="134" rx="52" ry="34" fill="#eef2f7" />
+              <circle cx="88" cy="126" r="26" fill="#ffffff" />
+              <circle cx="114" cy="118" r="28" fill="#ffffff" />
+              <circle cx="144" cy="120" r="28" fill="#ffffff" />
+              <circle cx="162" cy="134" r="24" fill="#f8fafc" />
+              <circle cx="102" cy="144" r="24" fill="#eef2f7" />
+              <circle cx="132" cy="146" r="26" fill="#ffffff" />
+              <circle cx="154" cy="148" r="22" fill="#eef2f7" />
+            </g>
+
+            <!-- Front legs (sturdy & fluffy) -->
+            <g>
+              <ellipse cx="152" cy="168" rx="16" ry="25" fill="#dce4ef" />
+              <ellipse cx="154" cy="190" rx="15" ry="9" fill="#eef2f7" />
+              <ellipse cx="178" cy="166" rx="16" ry="26" fill="#ffffff" />
+              <ellipse cx="180" cy="188" rx="15" ry="9" fill="#f8fafc" />
+            </g>
+
+            <!-- Head Group -->
+            <g>
+              <!-- Left drooping fluffy ear -->
+              <g class="ear-left">
+                <ellipse cx="138" cy="78" rx="18" ry="28" transform="rotate(14 138 78)" fill="#dce4ef" />
+                <ellipse cx="139" cy="79" rx="15" ry="24" transform="rotate(14 139 79)" fill="#eef2f7" />
+                <ellipse cx="141" cy="82" rx="9" ry="16" transform="rotate(14 141 82)" fill="#fde2e4" opacity="0.52" />
+              </g>
+
+              <!-- Right drooping fluffy ear -->
+              <g class="ear-right">
+                <ellipse cx="204" cy="80" rx="18" ry="28" transform="rotate(-14 204 80)" fill="#dce4ef" />
+                <ellipse cx="203" cy="81" rx="15" ry="24" transform="rotate(-14 203 81)" fill="#eef2f7" />
+                <ellipse cx="201" cy="84" rx="9" ry="16" transform="rotate(-14 201 84)" fill="#fde2e4" opacity="0.52" />
+              </g>
+
+              <!-- Round fluffy head -->
+              <circle cx="171" cy="76" r="36" fill="#ffffff" />
+              <circle cx="148" cy="58" r="19" fill="#ffffff" />
+              <circle cx="171" cy="48" r="22" fill="#ffffff" />
+              <circle cx="194" cy="58" r="19" fill="#ffffff" />
+              <circle cx="144" cy="86" r="19" fill="#f8fafc" />
+              <circle cx="198" cy="86" r="19" fill="#f8fafc" />
+              <circle cx="171" cy="96" r="22" fill="#eef2f7" />
+              <circle cx="171" cy="90" r="20" fill="#ffffff" />
+
+              <!-- Bright dark round eyes with white catchlights -->
+              <ellipse cx="156" cy="74" rx="6.2" ry="6.8" fill="#111827" />
+              <circle cx="154" cy="71.6" r="2.3" fill="#ffffff" />
+              <circle cx="157.8" cy="76" r="1.1" fill="#ffffff" opacity="0.7" />
+
+              <ellipse cx="186" cy="74" rx="6.2" ry="6.8" fill="#111827" />
+              <circle cx="184" cy="71.6" r="2.3" fill="#ffffff" />
+              <circle cx="187.8" cy="76" r="1.1" fill="#ffffff" opacity="0.7" />
+
+              <!-- Soft blush -->
+              <ellipse cx="147" cy="86" rx="6.5" ry="3.8" fill="#fda4af" opacity="0.45" />
+              <ellipse cx="195" cy="86" rx="6.5" ry="3.8" fill="#fda4af" opacity="0.45" />
+
+              <!-- Small dark button nose -->
+              <ellipse cx="171" cy="85" rx="6.8" ry="5" fill="#0f172a" />
+              <ellipse cx="169" cy="83.2" rx="2.4" ry="1.3" fill="#94a3b8" />
+
+              <!-- Happy smiling open mouth & cute pink tongue -->
+              <path d="M159,93 Q171,106 183,93" fill="#1f2937" stroke="#1f2937" stroke-width="2" stroke-linecap="round" />
+              <path d="M165,95 C165,108 177,108 177,95 Z" fill="#fb7185" />
+              <line x1="171" y1="96" x2="171" y2="104" stroke="#e11d48" stroke-width="1.3" stroke-linecap="round" />
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="action-area">
+        <button id="startBtn" class="primary-btn" type="button">開始倒數</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------- DOM Elements ---------- */
+      const starsLayer = document.getElementById('starsLayer');
+      const snowCanvas = document.getElementById('snowCanvas');
+      const snowCtx = snowCanvas.getContext('2d');
+      const fwCanvas = document.getElementById('fireworksCanvas');
+      const fwCtx = fwCanvas.getContext('2d');
+
+      const countdownDisplay = document.getElementById('countdownDisplay');
+      const puppyStage = document.getElementById('puppyStage');
+      const startBtn = document.getElementById('startBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const musicBtn = document.getElementById('musicBtn');
+      const snowBtns = document.querySelectorAll('[data-snow]');
+
+      /* ---------- App State ---------- */
+      let state = 'ready'; // ready | circling | jumping | finale
+      let countdownTimer = null;
+      let countdownVal = 10;
+      let barkLoopTimer = null;
+      let barkFallbackTimer = null;
+      let isBarking = false;
+
+      /* ---------- Resize Canvases ---------- */
+      function resizeCanvases() {
+        snowCanvas.width = window.innerWidth;
+        snowCanvas.height = window.innerHeight;
+        fwCanvas.width = window.innerWidth;
+        fwCanvas.height = window.innerHeight;
+      }
+      window.addEventListener('resize', resizeCanvases);
+      resizeCanvases();
+
+      /* ---------- Twinkling Stars ---------- */
+      (function buildStars() {
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < 82; i++) {
+          const s = document.createElement('div');
+          s.className = 'star';
+          const size = Math.random() * 2.4 + 1;
+          s.style.width = size + 'px';
+          s.style.height = size + 'px';
+          s.style.left = Math.random() * 100 + '%';
+          s.style.top = Math.random() * 54 + '%';
+          s.style.setProperty('--dur', (Math.random() * 2.4 + 1.6) + 's');
+          s.style.setProperty('--delay', (Math.random() * 3) + 's');
+          frag.appendChild(s);
+        }
+        starsLayer.appendChild(frag);
+      })();
+
+      /* ---------- Three-Stage Snowfall ---------- */
+      let snowLevel = 'mid';
+      const snowPresets = {
+        low:  { count: 55,  speed: 0.9, size: 2.6 },
+        mid:  { count: 135, speed: 1.8, size: 3.6 },
+        high: { count: 270, speed: 3.3, size: 4.8 }
+      };
+      let flakes = [];
+
+      function initSnow() {
+        const cfg = snowPresets[snowLevel];
+        flakes = [];
+        for (let i = 0; i < cfg.count; i++) {
+          flakes.push({
+            x: Math.random() * snowCanvas.width,
+            y: Math.random() * snowCanvas.height,
+            r: Math.random() * cfg.size + 1,
+            vy: Math.random() * cfg.speed + cfg.speed * 0.45,
+            vx: (Math.random() - 0.5) * 0.85,
+            alpha: Math.random() * 0.65 + 0.35
+          });
+        }
+      }
+      initSnow();
+
+      function drawSnow() {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+        for (let i = 0; i < flakes.length; i++) {
+          const f = flakes[i];
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(f.y * 0.015) * 0.4;
+          if (f.y > snowCanvas.height + 6) {
+            f.y = -6;
+            f.x = Math.random() * snowCanvas.width;
+          }
+          if (f.x > snowCanvas.width + 6) f.x = -6;
+          if (f.x < -6) f.x = snowCanvas.width + 6;
+          snowCtx.beginPath();
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          snowCtx.fillStyle = 'rgba(255,255,255,' + f.alpha + ')';
+          snowCtx.fill();
+        }
+        requestAnimationFrame(drawSnow);
+      }
+      drawSnow();
+
+      snowBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          snowLevel = btn.getAttribute('data-snow');
+          snowBtns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          initSnow();
+        });
+      });
+
+      /* ---------- Vivid Multi-Shell Neon Fireworks ---------- */
+      let fwParticles = [];
+      let fwRings = [];
+      let fwActive = false;
+      let fwInterval = null;
+      const fwPalette = ['#ff2a85', '#00f5ff', '#ffd700', '#7dff00', '#ff6b00', '#b34dff'];
+
+      function launchFirework() {
+        const x = Math.random() * fwCanvas.width * 0.84 + fwCanvas.width * 0.08;
+        const y = Math.random() * fwCanvas.height * 0.42 + fwCanvas.height * 0.06;
+        const c1 = fwPalette[Math.floor(Math.random() * fwPalette.length)];
+        const c2 = fwPalette[Math.floor(Math.random() * fwPalette.length)];
+        const count = 82 + Math.floor(Math.random() * 18);
+
+        // Shockwave ring
+        fwRings.push({
+          x: x,
+          y: y,
+          r: 6,
+          maxR: 92 + Math.random() * 58,
+          life: 1,
+          color: c1
+        });
+
+        // Pure white core sparks
+        for (let k = 0; k < 14; k++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 2.8 + 0.8;
+          fwParticles.push({
+            x: x, y: y, px: x, py: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: Math.random() * 0.02 + 0.018,
+            color: '#ffffff',
+            size: Math.random() * 2.8 + 2.4,
+            crackle: true
+          });
+        }
+
+        // Vivid neon burst
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.08;
+          const speed = Math.random() * 6.8 + 2.6;
+          fwParticles.push({
+            x: x, y: y, px: x, py: y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: Math.random() * 0.01 + 0.007,
+            color: i % 3 === 0 ? '#ffffff' : (i % 2 === 0 ? c1 : c2),
+            size: Math.random() * 3.6 + 2.4,
+            crackle: Math.random() > 0.65
+          });
+        }
+      }
+
+      function drawFireworks() {
+        fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+        if (fwActive || fwParticles.length > 0 || fwRings.length > 0) {
+          fwCtx.save();
+          fwCtx.globalCompositeOperation = 'lighter';
+
+          for (let r = fwRings.length - 1; r >= 0; r--) {
+            const ring = fwRings[r];
+            ring.r += (ring.maxR - ring.r) * 0.14;
+            ring.life -= 0.028;
+            if (ring.life <= 0) {
+              fwRings.splice(r, 1);
+              continue;
+            }
+            fwCtx.beginPath();
+            fwCtx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+            fwCtx.strokeStyle = ring.color;
+            fwCtx.lineWidth = 2.5 * ring.life;
+            fwCtx.shadowBlur = 18;
+            fwCtx.shadowColor = ring.color;
+            fwCtx.globalAlpha = Math.max(0, ring.life * 0.58);
+            fwCtx.stroke();
+          }
+
+          for (let i = fwParticles.length - 1; i >= 0; i--) {
+            const p = fwParticles[i];
+            p.px = p.x;
+            p.py = p.y;
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.985;
+            p.vy *= 0.985;
+            p.vy += 0.048;
+            p.life -= p.decay;
+            if (p.life <= 0) {
+              fwParticles.splice(i, 1);
+              continue;
+            }
+            const twinkle = p.crackle && Math.random() > 0.72 ? 0.35 : 1;
+            const alpha = Math.max(0, p.life * twinkle);
+
+            fwCtx.beginPath();
+            fwCtx.moveTo(p.px, p.py);
+            fwCtx.lineTo(p.x, p.y);
+            fwCtx.strokeStyle = p.color;
+            fwCtx.lineWidth = p.size * 0.85;
+            fwCtx.shadowBlur = 18;
+            fwCtx.shadowColor = p.color;
+            fwCtx.globalAlpha = alpha * 0.76;
+            fwCtx.stroke();
+
+            fwCtx.beginPath();
+            fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            fwCtx.fillStyle = p.color;
+            fwCtx.globalAlpha = alpha;
+            fwCtx.fill();
+          }
+          fwCtx.restore();
+          fwCtx.globalAlpha = 1;
+        }
+        requestAnimationFrame(drawFireworks);
+      }
+      drawFireworks();
+
+      function startFireworks() {
+        fwActive = true;
+        launchFirework();
+        setTimeout(launchFirework, 140);
+        setTimeout(launchFirework, 300);
+        clearInterval(fwInterval);
+        fwInterval = setInterval(function () {
+          launchFirework();
+          if (Math.random() > 0.25) setTimeout(launchFirework, 120 + Math.random() * 140);
+          if (Math.random() > 0.65) setTimeout(launchFirework, 260);
+        }, 380);
+      }
+
+      function stopFireworks() {
+        fwActive = false;
+        clearInterval(fwInterval);
+        fwInterval = null;
+        fwParticles = [];
+        fwRings = [];
+      }
+
+      /* ---------- Web Audio API: White Christmas + Puppy Bark ---------- */
+      let audioCtx = null;
+      let isMusicOn = false;
+      let melodyTimer = null;
+      let melodyIndex = 0;
+
+      function unlockAudio() {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (err) {}
+      }
+
+      const whiteChristmas = [
+        [64, 2], [65, 0.5], [64, 0.5], [63, 1], [64, 1],
+        [65, 0.5], [66, 0.5], [67, 2], [67, 1], [69, 0.5], [71, 0.5],
+        [72, 1], [71, 1], [69, 1], [67, 1], [65, 2], [64, 1], [62, 1],
+        [60, 4],
+        [64, 2], [65, 0.5], [64, 0.5], [63, 1], [64, 1],
+        [65, 0.5], [66, 0.5], [67, 2], [67, 1], [69, 0.5], [71, 0.5],
+        [72, 1], [71, 1], [69, 1], [67, 1], [65, 3], [0, 1],
+        [67, 1.5], [67, 0.5], [72, 1], [71, 1], [69, 1], [67, 1], [64, 2],
+        [62, 2], [64, 1], [65, 1], [60, 4]
+      ];
+
+      function midiToFreq(m) {
+        return 440 * Math.pow(2, (m - 69) / 12);
+      }
+
+      function playChime(freq, duration) {
+        if (!audioCtx || freq <= 0) return;
+        try {
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.14, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (err) {}
+      }
+
+      function scheduleNote() {
+        if (!isMusicOn) return;
+        const note = whiteChristmas[melodyIndex];
+        const beatMs = 460;
+        if (note[0] > 0) {
+          playChime(midiToFreq(note[0]), (note[1] * beatMs) / 1000 * 1.15);
+        }
+        melodyIndex = (melodyIndex + 1) % whiteChristmas.length;
+        melodyTimer = setTimeout(scheduleNote, note[1] * beatMs);
+      }
+
+      function startMusic() {
+        unlockAudio();
+        if (isMusicOn) return;
+        isMusicOn = true;
+        musicBtn.textContent = '🎵 White Christmas';
+        musicBtn.classList.add('music-on');
+        scheduleNote();
+      }
+
+      function stopMusic() {
+        isMusicOn = false;
+        clearTimeout(melodyTimer);
+        melodyTimer = null;
+        musicBtn.textContent = '🔇 White Christmas';
+        musicBtn.classList.remove('music-on');
+      }
+
+      musicBtn.addEventListener('click', function () {
+        if (isMusicOn) stopMusic();
+        else startMusic();
+      });
+
+      function playSingleBark(offsetSec, pitchScale) {
+        if (!audioCtx) return;
+        try {
+          const p = pitchScale || (0.94 + Math.random() * 0.14);
+          const start = audioCtx.currentTime + offsetSec;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(580 * p, start);
+          osc.frequency.exponentialRampToValueAtTime(860 * p, start + 0.055);
+          osc.frequency.exponentialRampToValueAtTime(340 * p, start + 0.16);
+
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.24, start + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.18);
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(950 * p, start);
+          filter.Q.setValueAtTime(1.6, start);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.2);
+        } catch (err) {}
+      }
+
+      function startBarkLoop() {
+        if (isBarking) return;
+        clearTimeout(barkLoopTimer);
+        unlockAudio();
+        isBarking = true;
+
+        function queueDualBark() {
+          if (!isBarking) return;
+          const basePitch = 0.92 + Math.random() * 0.18;
+          const secondGap = 0.26 + Math.random() * 0.12;
+          playSingleBark(0.02, basePitch);
+          playSingleBark(0.02 + secondGap, basePitch * (0.97 + Math.random() * 0.08));
+          const nextDelay = 720 + Math.random() * 340;
+          barkLoopTimer = setTimeout(queueDualBark, nextDelay);
+        }
+        queueDualBark();
+      }
+
+      function stopBarkLoop() {
+        isBarking = false;
+        clearTimeout(barkLoopTimer);
+        clearTimeout(barkFallbackTimer);
+        barkLoopTimer = null;
+        barkFallbackTimer = null;
+      }
+
+      /* ---------- Web Speech API (en-US TTS) ---------- */
+      function speakEnUS(text, onEndCallback) {
+        try {
+          if (!('speechSynthesis' in window)) {
+            if (onEndCallback) onEndCallback();
+            return;
+          }
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = 1.0;
+          utter.pitch = 1.08;
+          if (onEndCallback) utter.onend = onEndCallback;
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          if (onEndCallback) onEndCallback();
+        }
+      }
+
+      /* ---------- State & Display Helpers ---------- */
+      function setStageState(nextState) {
+        state = nextState;
+        puppyStage.classList.remove('state-ready', 'state-circling', 'state-jumping', 'state-finale');
+        puppyStage.classList.add('state-' + nextState);
+      }
+
+      function setCountdownDisplay(text, mode) {
+        countdownDisplay.textContent = text;
+        countdownDisplay.className = 'countdown-text';
+        if (mode === 'number') {
+          countdownDisplay.classList.add('number-mode', 'pop-anim');
+        } else if (mode === 'finale') {
+          countdownDisplay.classList.add('finale-mode', 'pop-anim');
+        }
+        void countdownDisplay.offsetWidth;
+      }
+
+      /* ---------- Countdown Flow ---------- */
+      function resetAll() {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        stopFireworks();
+        stopBarkLoop();
+        try {
+          if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        } catch (err) {}
+        countdownVal = 10;
+        setStageState('ready');
+        setCountdownDisplay('2027 跨年倒數', 'idle');
+        startBtn.classList.remove('hidden');
+        startBtn.textContent = '開始倒數';
+      }
+
+      function startCountdown() {
+        unlockAudio();
+        stopMusic();
+        stopFireworks();
+        stopBarkLoop();
+        clearInterval(countdownTimer);
+
+        countdownVal = 10;
+        startBtn.classList.add('hidden');
+        setStageState('circling');
+        setCountdownDisplay('10', 'number');
+        speakEnUS('10');
+
+        countdownTimer = setInterval(function () {
+          countdownVal -= 1;
+
+          if (countdownVal === 5) {
+            setStageState('jumping');
+          }
+
+          if (countdownVal > 0) {
+            setCountdownDisplay(String(countdownVal), 'number');
+            speakEnUS(String(countdownVal));
+          } else {
+            clearInterval(countdownTimer);
+            countdownTimer = null;
+
+            setStageState('finale');
+            setCountdownDisplay('Happy New Year! 2027', 'finale');
+            startFireworks();
+
+            let barkStarted = false;
+            const beginBarks = function () {
+              if (barkStarted || state !== 'finale') return;
+              barkStarted = true;
+              startBarkLoop();
+            };
+
+            speakEnUS('Happy New Year!', beginBarks);
+            barkFallbackTimer = setTimeout(beginBarks, 1900);
+          }
+        }, 1000);
+      }
+
+      startBtn.addEventListener('click', startCountdown);
+      resetBtn.addEventListener('click', resetAll);
+    })();
+  </script>
+</body>
+</html>
